@@ -116,7 +116,7 @@ export class BlogPostsService {
       where: { status: 'PUBLISHED' },
       orderBy: { publishedAt: 'desc' },
       ...(offset !== undefined && { skip: offset }),
-      take: limit || 100,
+      take: limit !== undefined ? Number(limit) : 100,
     });
     return posts.map(toSummary);
   }

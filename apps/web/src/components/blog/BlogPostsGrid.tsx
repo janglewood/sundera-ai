@@ -3,12 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { DESIGN_STYLE_LABELS, ROOM_TYPE_LABELS } from "@sundera/shared";
+import {
+  DESIGN_STYLE_LABELS,
+  ROOM_TYPE_LABELS,
+  BLOG_INITIAL_PAGE_SIZE,
+} from "@sundera/shared";
 import type { BlogPostSummary } from "@sundera/shared";
 import { listBlogPosts, formatPostDate } from "@/lib/blog";
 
-export const BLOG_INITIAL_PAGE_SIZE = 24;
-const PAGE_SIZE = 15;
+const PAGE_SIZE = BLOG_INITIAL_PAGE_SIZE;
 
 interface BlogPostsGridProps {
   initialPosts: BlogPostSummary[];
@@ -16,20 +19,31 @@ interface BlogPostsGridProps {
 
 export function BlogPostsGrid({ initialPosts }: BlogPostsGridProps) {
   const [posts, setPosts] = useState(initialPosts);
-  const [hasMore, setHasMore] = useState(initialPosts.length >= BLOG_INITIAL_PAGE_SIZE);
+  const [hasMore, setHasMore] = useState(
+    initialPosts.length >= BLOG_INITIAL_PAGE_SIZE,
+  );
   const [loading, setLoading] = useState(false);
+  const loadingRef = useRef(false);
+  const countRef = useRef(initialPosts.length);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   const loadMore = useCallback(async () => {
+    if (loadingRef.current) return;
+    loadingRef.current = true;
     setLoading(true);
     try {
-      const next = await listBlogPosts({ offset: posts.length, limit: PAGE_SIZE });
+      const next = await listBlogPosts({
+        offset: countRef.current,
+        limit: PAGE_SIZE,
+      });
+      countRef.current += next.length;
       setPosts((prev) => [...prev, ...next]);
       if (next.length < PAGE_SIZE) setHasMore(false);
     } finally {
+      loadingRef.current = false;
       setLoading(false);
     }
-  }, [posts.length]);
+  }, []);
 
   useEffect(() => {
     const el = sentinelRef.current;
@@ -37,13 +51,13 @@ export function BlogPostsGrid({ initialPosts }: BlogPostsGridProps) {
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && !loading) loadMore();
+        if (entry.isIntersecting) loadMore();
       },
-      { rootMargin: "400px" },
+      { rootMargin: "600px" },
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [hasMore, loading, loadMore]);
+  }, [hasMore, loadMore]);
 
   return (
     <>
@@ -87,7 +101,9 @@ export function BlogPostsGrid({ initialPosts }: BlogPostsGridProps) {
       {hasMore && (
         <div ref={sentinelRef} className="mt-12 flex justify-center">
           {loading && (
-            <span className="text-sm text-muted-foreground">Loading more&hellip;</span>
+            <span className="text-sm text-muted-foreground">
+              Loading more&hellip;
+            </span>
           )}
         </div>
       )}

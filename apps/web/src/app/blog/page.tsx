@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Header } from "@/components/landing/Header";
 import { Footer } from "@/components/landing/Footer";
-import { BlogPostsGrid, BLOG_INITIAL_PAGE_SIZE } from "@/components/blog/BlogPostsGrid";
+import { BlogPostsGrid } from "@/components/blog/BlogPostsGrid";
 import { listBlogPosts } from "@/lib/blog";
+import { BLOG_INITIAL_PAGE_SIZE } from "@sundera/shared";
 
 export const metadata: Metadata = {
   title: "Blog — Sundera AI Interior Design",
@@ -17,7 +18,13 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function BlogIndexPage() {
-  const posts = await listBlogPosts({ limit: BLOG_INITIAL_PAGE_SIZE });
+  let posts: Awaited<ReturnType<typeof listBlogPosts>> = [];
+  let fetchFailed = false;
+  try {
+    posts = await listBlogPosts({ limit: BLOG_INITIAL_PAGE_SIZE });
+  } catch {
+    fetchFailed = true;
+  }
 
   return (
     <div className="flex flex-1 flex-col">
@@ -34,7 +41,13 @@ export default async function BlogIndexPage() {
             </p>
           </div>
 
-          <BlogPostsGrid initialPosts={posts} />
+          {fetchFailed ? (
+            <p className="mt-12 text-center text-muted-foreground">
+              Couldn&rsquo;t load posts right now. Please try again later.
+            </p>
+          ) : (
+            <BlogPostsGrid initialPosts={posts} />
+          )}
         </div>
       </main>
       <Footer />
